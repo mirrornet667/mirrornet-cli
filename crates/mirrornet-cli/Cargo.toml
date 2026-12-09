@@ -1,0 +1,18 @@
+[package]
+name = "mirrornet-cli"
+description = "mirrornet command line: invoke contracts and serve a local RPC against forked live state"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "mirrornet"
+path = "src/main.rs"
+
+[dependencies]
+mirrornet = { path = "../mirrornet" }
+clap = { version = "4", features = ["derive", "env"] }
+serde_json.workspace = true
+tiny_http.workspace = true
