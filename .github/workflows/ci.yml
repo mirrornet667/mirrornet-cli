@@ -17,6 +17,7 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
       - run: cargo build --locked --workspace --release
+      - run: bash scripts/create-issues.sh --dry-run
   live:
     # Opt-in: reads real mainnet state through a public RPC. Run via workflow_dispatch.
     if: github.event_name == 'workflow_dispatch'
