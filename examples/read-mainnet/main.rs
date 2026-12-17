@@ -22,7 +22,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let token = token::TokenClient::new(&f.env, &address);
         println!(
             "{id}: symbol={} decimals={}",
-            token.symbol().to_string(),
+            token.symbol(),
             token.decimals()
         );
     }

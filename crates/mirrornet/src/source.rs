@@ -160,7 +160,11 @@ impl MirrorSnapshotSource {
     }
 
     pub(crate) fn host_error(&self, e: Error) -> HostError {
-        *self.last_error.borrow_mut() = Some(e.to_string());
+        // Callers wrap this in `Error::Rpc` again, so keep only the message of an RPC error.
+        *self.last_error.borrow_mut() = Some(match e {
+            Error::Rpc(message) => message,
+            other => other.to_string(),
+        });
         HostError::from(soroban_sdk::Error::from_type_and_code(
             ScErrorType::Storage,
             ScErrorCode::InternalError,

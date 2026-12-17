@@ -75,7 +75,7 @@ pub fn run(state: &Rc<ForkState>, req: &InvokeRequest) -> Result<Value> {
             ScAddress::Account(id) => Some(id.clone()),
             _ => None,
         })
-        .unwrap_or_else(|| AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([0; 32]))));
+        .unwrap_or(AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([0; 32]))));
     let host_fn = HostFunction::InvokeContract(InvokeContractArgs {
         contract_address: address("--contract", &req.contract)?,
         function_name: ScSymbol(

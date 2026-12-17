@@ -91,7 +91,9 @@ pub fn fork_with_rpc(cfg: &ForkConfig, rpc: Box<dyn LedgerRpc>) -> Result<Fork> 
         sequence_number: meta.sequence,
         timestamp: meta.timestamp,
         network_id: passphrase_id(&meta.passphrase),
-        base_reserve: 0,
+        // 0.5 XLM, the base reserve of mainnet and testnet. It is a ledger header field, not
+        // a config setting, so it is not part of `NetworkConfig`.
+        base_reserve: 5_000_000,
         min_persistent_entry_ttl: 4096,
         min_temp_entry_ttl: 16,
         max_entry_ttl: 6_312_000,
