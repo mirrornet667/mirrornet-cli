@@ -11,13 +11,14 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use soroban_env_host::e2e_invoke::RecordingInvocationAuthMode;
 use soroban_sdk::xdr::{
-    AccountEntry, AccountEntryExt, AccountId, ContractEvent, ExtensionPoint, Hash,
-    InvokeHostFunctionOp, InvokeHostFunctionResult, InvokeHostFunctionSuccessPreImage, LedgerEntry,
-    LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits, MuxedAccount,
-    OperationBody, OperationMetaV2, OperationResult, OperationResultTr, PublicKey, ReadXdr, ScVal,
-    SequenceNumber, SorobanTransactionMetaExt, SorobanTransactionMetaV2, String32, Thresholds,
-    Transaction, TransactionEnvelope, TransactionMeta, TransactionMetaV4, TransactionResult,
-    TransactionResultExt, TransactionResultResult, TransactionSignaturePayload,
+    AccountEntry, AccountEntryExt, AccountEntryExtensionV1Ext, AccountId, ContractEvent,
+    ExtensionPoint, Hash, InvokeHostFunctionOp, InvokeHostFunctionResult,
+    InvokeHostFunctionSuccessPreImage, LedgerEntry, LedgerEntryData, LedgerEntryExt, LedgerKey,
+    LedgerKeyAccount, Limits, MuxedAccount, OperationBody, OperationMetaV2, OperationResult,
+    OperationResultTr, PublicKey, ReadXdr, ScVal, SequenceNumber, SorobanTransactionMetaExt,
+    SorobanTransactionMetaV2, String32, Thresholds, Transaction, TransactionEnvelope,
+    TransactionMeta, TransactionMetaV4, TransactionResult, TransactionResultExt,
+    TransactionResultResult, TransactionSignaturePayload,
     TransactionSignaturePayloadTaggedTransaction, WriteXdr,
 };
 use std::cell::RefCell;
@@ -429,11 +430,33 @@ impl RpcServer {
         let LedgerEntryData::Account(account) = &mut entry.data else {
             return Err(Error::Xdr("account key resolved to another entry type".into()).into());
         };
+        let minimum = min_balance(account, self.state.ledger_info().base_reserve);
+        if i128::from(balance) < minimum {
+            return Err(invalid(format!(
+                "balance {balance} is below the minimum balance of this account, {minimum} stroops (reserve and selling liabilities)"
+            )));
+        }
         account.balance = balance;
         entry.last_modified_ledger_seq = self.sequence();
         self.state.write(key, Some((Rc::new(entry), None)));
         Ok(json!({"address": address, "balance": balance.to_string()}))
     }
+}
+
+/// The smallest native balance the network allows `account` to hold, in stroops:
+/// `(2 + subentries + sponsoring - sponsored) * base reserve + selling liabilities`.
+fn min_balance(account: &AccountEntry, base_reserve: u32) -> i128 {
+    let (mut sponsoring, mut sponsored, mut selling) = (0, 0, 0);
+    if let AccountEntryExt::V1(v1) = &account.ext {
+        selling = v1.liabilities.selling;
+        if let AccountEntryExtensionV1Ext::V2(v2) = &v1.ext {
+            sponsoring = v2.num_sponsoring;
+            sponsored = v2.num_sponsored;
+        }
+    }
+    let entries =
+        2 + i128::from(account.num_sub_entries) + i128::from(sponsoring) - i128::from(sponsored);
+    entries * i128::from(base_reserve) + i128::from(selling)
 }
 
 fn return_value_hash(
